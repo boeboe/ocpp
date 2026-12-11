@@ -9,6 +9,13 @@ note를 통한 API 변경을 허용하며, `v1`부터 같은 major 내 source co
 
 ## [Unreleased]
 
+### Added
+
+- 숫자 기반 타입에 `String` 추가: `csms.SessionState`, `MetricEventType`, `LogLevel`,
+  `SecurityProfile`, `DuplicateSessionDecision`, `protocol.MessageTypeID`,
+  `PayloadDirection`, 각 profile의 `RegistrationState`. `%v`로 출력하면 숫자 대신 이름이
+  나온다. ([#36](https://github.com/seanlee0923/ocpp/issues/36))
+
 ## [0.8.0] - 2026-12-11
 
 v1.0.0을 앞두고 공개 API를 정리한 릴리스입니다. **v0.7에서 올릴 때는 아래 "Changed"를

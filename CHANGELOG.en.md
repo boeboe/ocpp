@@ -9,6 +9,14 @@ the same major version.
 
 ## [Unreleased]
 
+### Added
+
+- Added `String` to the enumerated types: `csms.SessionState`,
+  `MetricEventType`, `LogLevel`, `SecurityProfile`, `DuplicateSessionDecision`,
+  `protocol.MessageTypeID`, `PayloadDirection` and each profile's
+  `RegistrationState`. They now print as names instead of numbers with `%v`.
+  ([#36](https://github.com/seanlee0923/ocpp/issues/36))
+
 ## [0.8.0] - 2026-12-11
 
 Cleans up the public API ahead of v1.0.0. **When upgrading from v0.7, read
