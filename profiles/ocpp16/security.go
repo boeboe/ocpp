@@ -74,11 +74,3 @@ func (profile *Profile) CallGetInstalledCertificateIds(ctx context.Context, sess
 func (profile *Profile) CallDeleteCertificate(ctx context.Context, session *csms.Session, request v16.DeleteCertificateRequest) (v16.DeleteCertificateConfirmation, error) {
 	return callBooted[v16.DeleteCertificateRequest, v16.DeleteCertificateConfirmation](profile, ctx, session, request)
 }
-
-func (profile *Profile) CallGetLog(ctx context.Context, session *csms.Session, request v16.GetLogRequest) (v16.GetLogConfirmation, error) {
-	return callBooted[v16.GetLogRequest, v16.GetLogConfirmation](profile, ctx, session, request)
-}
-
-func (profile *Profile) CallSignedUpdateFirmware(ctx context.Context, session *csms.Session, request v16.SignedUpdateFirmwareRequest) (v16.SignedUpdateFirmwareConfirmation, error) {
-	return callBooted[v16.SignedUpdateFirmwareRequest, v16.SignedUpdateFirmwareConfirmation](profile, ctx, session, request)
-}

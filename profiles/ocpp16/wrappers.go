@@ -20,7 +20,3 @@ func (profile *Profile) CallClearChargingProfile(ctx context.Context, session *c
 func (profile *Profile) CallSetChargingProfile(ctx context.Context, session *csms.Session, request v16.SetChargingProfileRequest) (v16.SetChargingProfileConfirmation, error) {
 	return callBooted[v16.SetChargingProfileRequest, v16.SetChargingProfileConfirmation](profile, ctx, session, request)
 }
-
-func (profile *Profile) CallUpdateFirmware(ctx context.Context, session *csms.Session, request v16.UpdateFirmwareRequest) (v16.UpdateFirmwareConfirmation, error) {
-	return callBooted[v16.UpdateFirmwareRequest, v16.UpdateFirmwareConfirmation](profile, ctx, session, request)
-}

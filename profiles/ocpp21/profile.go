@@ -231,9 +231,6 @@ func (profile *Profile) CallRequestStopTransaction(ctx context.Context, session 
 func (profile *Profile) CallReset(ctx context.Context, session *csms.Session, request v21.ResetRequest) (v21.ResetConfirmation, error) {
 	return callBooted[v21.ResetRequest, v21.ResetConfirmation](profile, ctx, session, request)
 }
-func (profile *Profile) CallGetChargingProfiles(ctx context.Context, session *csms.Session, request v21.GetChargingProfilesRequest) (v21.GetChargingProfilesConfirmation, error) {
-	return callBooted[v21.GetChargingProfilesRequest, v21.GetChargingProfilesConfirmation](profile, ctx, session, request)
-}
 func (profile *Profile) CallSetChargingProfile(ctx context.Context, session *csms.Session, request v21.SetChargingProfileRequest) (v21.SetChargingProfileConfirmation, error) {
 	return callBooted[v21.SetChargingProfileRequest, v21.SetChargingProfileConfirmation](profile, ctx, session, request)
 }
@@ -254,9 +251,6 @@ func (profile *Profile) CallAFRRSignal(ctx context.Context, session *csms.Sessio
 }
 func (profile *Profile) CallSetDERControl(ctx context.Context, session *csms.Session, request v21.SetDERControlRequest) (v21.SetDERControlConfirmation, error) {
 	return callBooted[v21.SetDERControlRequest, v21.SetDERControlConfirmation](profile, ctx, session, request)
-}
-func (profile *Profile) CallGetDERControl(ctx context.Context, session *csms.Session, request v21.GetDERControlRequest) (v21.GetDERControlConfirmation, error) {
-	return callBooted[v21.GetDERControlRequest, v21.GetDERControlConfirmation](profile, ctx, session, request)
 }
 func (profile *Profile) CallClearDERControl(ctx context.Context, session *csms.Session, request v21.ClearDERControlRequest) (v21.ClearDERControlConfirmation, error) {
 	return callBooted[v21.ClearDERControlRequest, v21.ClearDERControlConfirmation](profile, ctx, session, request)
@@ -299,12 +293,6 @@ func (profile *Profile) CallDeleteCertificate(ctx context.Context, session *csms
 }
 func (profile *Profile) CallGetInstalledCertificateIds(ctx context.Context, session *csms.Session, request v21.GetInstalledCertificateIdsRequest) (v21.GetInstalledCertificateIdsConfirmation, error) {
 	return callBooted[v21.GetInstalledCertificateIdsRequest, v21.GetInstalledCertificateIdsConfirmation](profile, ctx, session, request)
-}
-func (profile *Profile) CallUpdateFirmware(ctx context.Context, session *csms.Session, request v21.UpdateFirmwareRequest) (v21.UpdateFirmwareConfirmation, error) {
-	return callBooted[v21.UpdateFirmwareRequest, v21.UpdateFirmwareConfirmation](profile, ctx, session, request)
-}
-func (profile *Profile) CallPublishFirmware(ctx context.Context, session *csms.Session, request v21.PublishFirmwareRequest) (v21.PublishFirmwareConfirmation, error) {
-	return callBooted[v21.PublishFirmwareRequest, v21.PublishFirmwareConfirmation](profile, ctx, session, request)
 }
 func (profile *Profile) CallUnpublishFirmware(ctx context.Context, session *csms.Session, request v21.UnpublishFirmwareRequest) (v21.UnpublishFirmwareConfirmation, error) {
 	return callBooted[v21.UnpublishFirmwareRequest, v21.UnpublishFirmwareConfirmation](profile, ctx, session, request)

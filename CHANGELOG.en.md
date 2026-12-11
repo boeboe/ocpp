@@ -11,6 +11,10 @@ the same major version.
 
 ### Fixed
 
+- Profiles refused with `SecurityError` what a `Pending` station sent in answer
+  to `GetLog`, `UpdateFirmware`, `SignedUpdateFirmware`, `PublishFirmware`,
+  `GetChargingProfiles` or `GetDERControl`.
+  ([#41](https://github.com/seanlee0923/ocpp/issues/41))
 - `csms.Server.SessionCount` built a list of every session to count them. It now
   keeps a counter, so its cost no longer grows with the number of connections.
   ([#39](https://github.com/seanlee0923/ocpp/issues/39))

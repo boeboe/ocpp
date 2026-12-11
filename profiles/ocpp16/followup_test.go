@@ -1,0 +1,117 @@
+package ocpp16
+
+import (
+	"context"
+	"encoding/json"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/gorilla/websocket"
+	"github.com/seanlee0923/ocpp/csms"
+	"github.com/seanlee0923/ocpp/protocol"
+	"github.com/seanlee0923/ocpp/v16"
+)
+
+// While Pending, what a station sends because the CSMS asked is accepted, and
+// only if the station accepted the request.
+func TestRequestsAdmitTheirFollowUpWhilePending(t *testing.T) {
+	router := csms.NewRouter()
+	profile, err := NewProfile(router)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := profile.HandleBootNotification(func(context.Context, *csms.Session, v16.BootNotificationRequest) (v16.BootNotificationConfirmation, error) {
+		return v16.BootNotificationConfirmation{CurrentTime: "2026-01-01T00:00:00Z", Interval: 300, Status: v16.BootNotificationConfirmationStatusPending}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	connected := make(chan *csms.Session, 1)
+	server, err := csms.New(csms.Config{Router: router, OnConnect: func(session *csms.Session) { connected <- session }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	httpServer := httptest.NewServer(server)
+	defer httpServer.Close()
+	dialer := websocket.Dialer{Subprotocols: []string{string(protocol.OCPP16)}}
+	conn, _, err := dialer.Dial("ws"+strings.TrimPrefix(httpServer.URL, "http")+"/CP-001", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = conn.Close() }()
+	session := <-connected
+	read := func() protocol.Message {
+		_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+		_, data, err := conn.ReadMessage()
+		if err != nil {
+			t.Fatal(err)
+		}
+		message, err := protocol.Decode(data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return message
+	}
+	if err := conn.WriteMessage(websocket.TextMessage, []byte(`[2,"boot","BootNotification",{"chargePointModel":"m","chargePointVendor":"v"}]`)); err != nil {
+		t.Fatal(err)
+	}
+	if response := read(); response.Type() != protocol.CallResultType {
+		t.Fatalf("boot = %#v", response)
+	}
+
+	for _, test := range []struct {
+		action, followUp  string
+		accepted, refused string // confirmations; refused is empty if there is no way to refuse
+		call              func(context.Context) error
+	}{
+		{"GetLog", "LogStatusNotification", `{"status":"Accepted"}`, `{"status":"Rejected"}`, func(ctx context.Context) error {
+			var request v16.GetLogRequest
+			if err := json.Unmarshal([]byte(`{"logType":"DiagnosticsLog","requestId":1,"log":{"remoteLocation":"ftp://x"}}`), &request); err != nil {
+				return err
+			}
+			_, err := profile.CallGetLog(ctx, session, request)
+			return err
+		}},
+		{"UpdateFirmware", "FirmwareStatusNotification", `{}`, ``, func(ctx context.Context) error {
+			var request v16.UpdateFirmwareRequest
+			if err := json.Unmarshal([]byte(`{"location":"ftp://x","retrieveDate":"2026-01-01T00:00:00Z"}`), &request); err != nil {
+				return err
+			}
+			_, err := profile.CallUpdateFirmware(ctx, session, request)
+			return err
+		}},
+		{"SignedUpdateFirmware", "SignedFirmwareStatusNotification", `{"status":"Accepted"}`, `{"status":"Rejected"}`, func(ctx context.Context) error {
+			var request v16.SignedUpdateFirmwareRequest
+			if err := json.Unmarshal([]byte(`{"requestId":1,"firmware":{"location":"ftp://x","retrieveDateTime":"2026-01-01T00:00:00Z","signingCertificate":"c","signature":"s"}}`), &request); err != nil {
+				return err
+			}
+			_, err := profile.CallSignedUpdateFirmware(ctx, session, request)
+			return err
+		}},
+	} {
+		answer := func(confirmation string) {
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			defer cancel()
+			done := make(chan error, 1)
+			go func() { done <- test.call(ctx) }()
+			call := read().(protocol.Call)
+			if err := conn.WriteMessage(websocket.TextMessage, []byte(`[3,"`+call.ID+`",`+confirmation+`]`)); err != nil {
+				t.Fatal(err)
+			}
+			if err := <-done; err != nil {
+				t.Fatalf("%s: %v", test.action, err)
+			}
+		}
+		if test.refused != "" {
+			answer(test.refused)
+			if profile.wasRequested(session, test.followUp) {
+				t.Errorf("%s was refused, but %s is accepted", test.action, test.followUp)
+			}
+		}
+		answer(test.accepted)
+		if !profile.wasRequested(session, test.followUp) {
+			t.Errorf("%s was accepted, but %s is still refused", test.action, test.followUp)
+		}
+	}
+}

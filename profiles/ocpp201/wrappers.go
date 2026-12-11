@@ -107,24 +107,12 @@ func (profile *Profile) CallDeleteCertificate(ctx context.Context, session *csms
 	return callBooted[v201.DeleteCertificateRequest, v201.DeleteCertificateConfirmation](profile, ctx, session, request)
 }
 
-func (profile *Profile) CallGetChargingProfiles(ctx context.Context, session *csms.Session, request v201.GetChargingProfilesRequest) (v201.GetChargingProfilesConfirmation, error) {
-	return callBooted[v201.GetChargingProfilesRequest, v201.GetChargingProfilesConfirmation](profile, ctx, session, request)
-}
-
 func (profile *Profile) CallGetInstalledCertificateIds(ctx context.Context, session *csms.Session, request v201.GetInstalledCertificateIdsRequest) (v201.GetInstalledCertificateIdsConfirmation, error) {
 	return callBooted[v201.GetInstalledCertificateIdsRequest, v201.GetInstalledCertificateIdsConfirmation](profile, ctx, session, request)
 }
 
-func (profile *Profile) CallGetLog(ctx context.Context, session *csms.Session, request v201.GetLogRequest) (v201.GetLogConfirmation, error) {
-	return callBooted[v201.GetLogRequest, v201.GetLogConfirmation](profile, ctx, session, request)
-}
-
 func (profile *Profile) CallInstallCertificate(ctx context.Context, session *csms.Session, request v201.InstallCertificateRequest) (v201.InstallCertificateConfirmation, error) {
 	return callBooted[v201.InstallCertificateRequest, v201.InstallCertificateConfirmation](profile, ctx, session, request)
-}
-
-func (profile *Profile) CallPublishFirmware(ctx context.Context, session *csms.Session, request v201.PublishFirmwareRequest) (v201.PublishFirmwareConfirmation, error) {
-	return callBooted[v201.PublishFirmwareRequest, v201.PublishFirmwareConfirmation](profile, ctx, session, request)
 }
 
 func (profile *Profile) CallSetChargingProfile(ctx context.Context, session *csms.Session, request v201.SetChargingProfileRequest) (v201.SetChargingProfileConfirmation, error) {
@@ -137,8 +125,4 @@ func (profile *Profile) CallUnlockConnector(ctx context.Context, session *csms.S
 
 func (profile *Profile) CallUnpublishFirmware(ctx context.Context, session *csms.Session, request v201.UnpublishFirmwareRequest) (v201.UnpublishFirmwareConfirmation, error) {
 	return callBooted[v201.UnpublishFirmwareRequest, v201.UnpublishFirmwareConfirmation](profile, ctx, session, request)
-}
-
-func (profile *Profile) CallUpdateFirmware(ctx context.Context, session *csms.Session, request v201.UpdateFirmwareRequest) (v201.UpdateFirmwareConfirmation, error) {
-	return callBooted[v201.UpdateFirmwareRequest, v201.UpdateFirmwareConfirmation](profile, ctx, session, request)
 }

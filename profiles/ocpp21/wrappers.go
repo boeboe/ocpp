@@ -41,10 +41,6 @@ func (profile *Profile) CallDataTransfer(ctx context.Context, session *csms.Sess
 	return callBooted[v21.DataTransferRequest, v21.DataTransferConfirmation](profile, ctx, session, request)
 }
 
-func (profile *Profile) CallGetLog(ctx context.Context, session *csms.Session, request v21.GetLogRequest) (v21.GetLogConfirmation, error) {
-	return callBooted[v21.GetLogRequest, v21.GetLogConfirmation](profile, ctx, session, request)
-}
-
 func (profile *Profile) CallUnlockConnector(ctx context.Context, session *csms.Session, request v21.UnlockConnectorRequest) (v21.UnlockConnectorConfirmation, error) {
 	return callBooted[v21.UnlockConnectorRequest, v21.UnlockConnectorConfirmation](profile, ctx, session, request)
 }
