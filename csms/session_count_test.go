@@ -71,6 +71,63 @@ func TestSessionEndingDuringFailedReplacementIsRemoved(t *testing.T) {
 	}
 }
 
+// SessionCount must agree with Sessions through connects, replacements and
+// disconnects, without building the list.
+func TestSessionCountFollowsSessions(t *testing.T) {
+	server, err := New(Config{
+		Router:   NewRouter(),
+		Versions: []protocol.Version{protocol.OCPP16},
+		OnDuplicateSession: func(context.Context, DuplicateSessionAttempt) (DuplicateSessionDecision, error) {
+			return ReplaceExistingSession, nil
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	httpServer := httptest.NewServer(server)
+	defer httpServer.Close()
+
+	first := dialStationIdentity(t, httpServer.URL, protocol.OCPP16, "CP-001")
+	waitSessionCount(t, server, 1)
+	second := dialStationIdentity(t, httpServer.URL, protocol.OCPP16, "CP-002")
+	waitSessionCount(t, server, 2)
+	replacement := dialStationIdentity(t, httpServer.URL, protocol.OCPP16, "CP-001")
+	// The replaced connection ending must not change the count.
+	_ = first.SetReadDeadline(time.Now().Add(2 * time.Second))
+	if _, _, err := first.ReadMessage(); err == nil {
+		t.Fatal("replaced connection is still open")
+	}
+	waitSessionCount(t, server, 2)
+	if allocations := testing.AllocsPerRun(10, func() { server.SessionCount() }); allocations != 0 {
+		t.Errorf("SessionCount allocates %v times", allocations)
+	}
+	_ = second.Close()
+	waitSessionCount(t, server, 1)
+	_ = replacement.Close()
+	waitSessionCount(t, server, 0)
+}
+
+// Shutdown must bring the count to zero as well.
+func TestSessionCountAfterShutdown(t *testing.T) {
+	server, err := New(Config{Router: NewRouter(), Versions: []protocol.Version{protocol.OCPP16}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	httpServer := httptest.NewServer(server)
+	defer httpServer.Close()
+	for _, identity := range []string{"CP-001", "CP-002", "CP-003"} {
+		conn := dialStationIdentity(t, httpServer.URL, protocol.OCPP16, identity)
+		defer func() { _ = conn.Close() }()
+	}
+	waitSessionCount(t, server, 3)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := server.Shutdown(ctx); err != nil {
+		t.Fatal(err)
+	}
+	waitSessionCount(t, server, 0)
+}
+
 func waitSessionCount(t *testing.T, server *Server, want int) {
 	t.Helper()
 	deadline := time.Now().Add(2 * time.Second)

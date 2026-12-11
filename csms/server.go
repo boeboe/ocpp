@@ -149,10 +149,13 @@ type Config struct {
 }
 
 type Server struct {
-	config              Config
-	upgrader            websocket.Upgrader
-	sessionsMu          sync.RWMutex
-	sessions            map[string]*sessionEntry
+	config     Config
+	upgrader   websocket.Upgrader
+	sessionsMu sync.RWMutex
+	sessions   map[string]*sessionEntry
+	// sessionCount is the number of entries in sessions that hold a session,
+	// changed only under sessionsMu.
+	sessionCount        atomic.Int64
 	reservationSequence atomic.Uint64
 	shuttingDown        atomic.Bool
 	metricQueue         chan MetricEvent
@@ -513,7 +516,9 @@ func (s *Server) Sessions() []*Session {
 	return result
 }
 
-func (s *Server) SessionCount() int { return len(s.Sessions()) }
+// SessionCount returns the number of active sessions. Unlike len(Sessions()),
+// its cost does not grow with that number.
+func (s *Server) SessionCount() int { return int(s.sessionCount.Load()) }
 
 // ServerSnapshot is a point-in-time view of server status, suitable for a
 // health or readiness endpoint the application wires up itself.
@@ -694,6 +699,9 @@ func (s *Server) activateReservation(identity string, token uint64, session *Ses
 		}
 		return ErrServerShutdown
 	}
+	if entry.session == nil {
+		s.sessionCount.Add(1)
+	}
 	entry.session = session
 	entry.reservation = 0
 	return nil
@@ -706,6 +714,7 @@ func (s *Server) unregisterSession(session *Session) {
 	if entry == nil || entry.session != session {
 		return
 	}
+	s.sessionCount.Add(-1)
 	if entry.reservation == 0 {
 		delete(s.sessions, session.identity)
 	} else {

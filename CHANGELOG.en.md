@@ -11,6 +11,9 @@ the same major version.
 
 ### Fixed
 
+- `csms.Server.SessionCount` built a list of every session to count them. It now
+  keeps a counter, so its cost no longer grows with the number of connections.
+  ([#39](https://github.com/seanlee0923/ocpp/issues/39))
 - A session that ended while its replacement was being set up stayed in
   `Sessions`, `Session` and `SessionCount` if the replacement then failed to
   upgrade. ([#40](https://github.com/seanlee0923/ocpp/issues/40))
