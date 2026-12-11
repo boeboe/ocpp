@@ -9,6 +9,12 @@ note를 통한 API 변경을 허용하며, `v1`부터 같은 major 내 source co
 
 ## [Unreleased]
 
+### Fixed
+
+- 세션 교체를 준비하는 동안 기존 연결이 끊기고 새 연결이 upgrade에 실패하면, 끊긴 세션이
+  `Sessions`, `Session`, `SessionCount`에 계속 남던 문제.
+  ([#40](https://github.com/seanlee0923/ocpp/issues/40))
+
 ### Added
 
 - `station.Config`에 `Logger`와 `Metrics` 추가. 로그·메트릭 타입은 `protocol`로 옮겼고

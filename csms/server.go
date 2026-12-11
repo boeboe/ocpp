@@ -703,8 +703,15 @@ func (s *Server) unregisterSession(session *Session) {
 	s.sessionsMu.Lock()
 	defer s.sessionsMu.Unlock()
 	entry := s.sessions[session.identity]
-	if entry != nil && entry.session == session && entry.reservation == 0 {
+	if entry == nil || entry.session != session {
+		return
+	}
+	if entry.reservation == 0 {
 		delete(s.sessions, session.identity)
+	} else {
+		// A replacement is being set up: keep its reservation, but not this
+		// session, in case the replacement fails.
+		entry.session = nil
 	}
 }
 

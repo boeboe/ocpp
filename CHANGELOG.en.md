@@ -9,6 +9,12 @@ the same major version.
 
 ## [Unreleased]
 
+### Fixed
+
+- A session that ended while its replacement was being set up stayed in
+  `Sessions`, `Session` and `SessionCount` if the replacement then failed to
+  upgrade. ([#40](https://github.com/seanlee0923/ocpp/issues/40))
+
 ### Added
 
 - Added `Logger` and `Metrics` to `station.Config`. The logging and metric types
