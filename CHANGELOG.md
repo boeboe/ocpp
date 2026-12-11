@@ -11,6 +11,15 @@ note를 통한 API 변경을 허용하며, `v1`부터 같은 major 내 source co
 
 ### Added
 
+- profile wrapper를 버전 간에 맞췄다. 한 버전에서 wrapper가 있는 Action은 그 Action이
+  있는 모든 버전에 있다. ([#37](https://github.com/seanlee0923/ocpp/issues/37))
+  - `ocpp201`: `DataTransfer`, smart charging, 인증서, firmware, 로그 관련 `Handle` 13개와
+    `Call` 15개
+  - `ocpp21`: `DataTransfer`, `LogStatusNotification`, `SecurityEventNotification` handler와
+    `CallChangeAvailability`, `CallDataTransfer`, `CallGetLog`, `CallUnlockConnector`
+  - `ocpp16`: `HandleFirmwareStatusNotification`, `CallSetChargingProfile`,
+    `CallClearChargingProfile`, `CallUpdateFirmware`
+  - `ocpp201`, `ocpp21`에 `HandleBootNotificationAfter`
 - 숫자 기반 타입에 `String` 추가: `csms.SessionState`, `MetricEventType`, `LogLevel`,
   `SecurityProfile`, `DuplicateSessionDecision`, `protocol.MessageTypeID`,
   `PayloadDirection`, 각 profile의 `RegistrationState`. `%v`로 출력하면 숫자 대신 이름이

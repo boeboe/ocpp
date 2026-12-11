@@ -11,6 +11,17 @@ the same major version.
 
 ### Added
 
+- Aligned the profile wrappers across versions: an action wrapped for one
+  version is now wrapped for every version that has it.
+  ([#37](https://github.com/seanlee0923/ocpp/issues/37))
+  - `ocpp201`: 13 `Handle` and 15 `Call` wrappers covering `DataTransfer`,
+    smart charging, certificates, firmware and logs
+  - `ocpp21`: handlers for `DataTransfer`, `LogStatusNotification` and
+    `SecurityEventNotification`, and `CallChangeAvailability`,
+    `CallDataTransfer`, `CallGetLog`, `CallUnlockConnector`
+  - `ocpp16`: `HandleFirmwareStatusNotification`, `CallSetChargingProfile`,
+    `CallClearChargingProfile`, `CallUpdateFirmware`
+  - `HandleBootNotificationAfter` for `ocpp201` and `ocpp21`
 - Added `String` to the enumerated types: `csms.SessionState`,
   `MetricEventType`, `LogLevel`, `SecurityProfile`, `DuplicateSessionDecision`,
   `protocol.MessageTypeID`, `PayloadDirection` and each profile's

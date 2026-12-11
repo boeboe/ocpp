@@ -27,13 +27,20 @@ err = profile.HandleBootNotification(func(
 })
 ```
 
-- 충전기 → CSMS handler: `Heartbeat`, `StatusNotification`, `Authorize`, `TransactionEvent`,
-  `MeterValues`, `NotifyReport`
-- CSMS → 충전기 call: `GetVariables`, `SetVariables`, `GetBaseReport`,
-  `RequestStartTransaction`, `RequestStopTransaction`, `Reset`
+| 영역 | 충전기 → CSMS (`Handle…`) | CSMS → 충전기 (`Call…`) |
+|---|---|---|
+| 등록·상태 | `BootNotification`, `Heartbeat`, `StatusNotification` | `Reset`, `ChangeAvailability`, `UnlockConnector`, `TriggerMessage` |
+| 인증·거래 | `Authorize`, `TransactionEvent`, `MeterValues` | `RequestStartTransaction`, `RequestStopTransaction`, `CostUpdated` |
+| 설정·보고 | `NotifyReport` | `GetVariables`, `SetVariables`, `GetBaseReport`, `GetReport` |
+| Smart charging | `NotifyEVChargingNeeds`, `NotifyEVChargingSchedule`, `NotifyChargingLimit`, `ClearedChargingLimit`, `ReportChargingProfiles` | `SetChargingProfile`, `GetChargingProfiles`, `ClearChargingProfile` |
+| 인증서·보안 | `SignCertificate`, `Get15118EVCertificate`, `GetCertificateStatus`, `SecurityEventNotification` | `CertificateSigned`, `InstallCertificate`, `DeleteCertificate`, `GetInstalledCertificateIds` |
+| Firmware·로그 | `FirmwareStatusNotification`, `PublishFirmwareStatusNotification`, `LogStatusNotification` | `UpdateFirmware`, `PublishFirmware`, `UnpublishFirmware`, `GetLog` |
+| 기타 | `DataTransfer` | `DataTransfer` |
 
-wrapper가 없는 Action(Device Model, monitoring, display, reservation, smart charging,
-certificate, firmware 등)도 생성 타입과 `csms.Handle`, `csms.Call`로 사용할 수 있다.
+`HandleBootNotificationAfter`는 BootNotification 응답을 보낸 뒤에 실행할 작업을 등록한다.
+
+wrapper가 없는 Action(monitoring, display, reservation, local authorization list 등)도
+생성 타입과 `csms.Handle`, `csms.Call`로 사용할 수 있다.
 
 등록 상태 처리는 1.6과 같다([Boot 등록 상태와 재연결](registration.md)). `Pending`/`Rejected`
 세션의 outbound call은 `ocpp201.ErrNotBooted`를 반환한다.

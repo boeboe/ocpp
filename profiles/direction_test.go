@@ -26,12 +26,14 @@ func TestProfileWrapperDirections(t *testing.T) {
 		{
 			name: "OCPP 1.6", profile: (*ocpp16.Profile)(nil),
 			inbound: []string{
+				"FirmwareStatusNotification",
 				"Authorize", "BootNotification", "DataTransfer", "Heartbeat", "LogStatusNotification", "MeterValues",
 				"SecurityEventNotification", "SignCertificate", "SignedFirmwareStatusNotification", "StartTransaction",
 				"StatusNotification", "StopTransaction",
 			},
 			after: []string{"BootNotification"},
 			outbound: []string{
+				"ClearChargingProfile", "SetChargingProfile", "UpdateFirmware",
 				"CertificateSigned", "ChangeAvailability", "ChangeConfiguration", "DataTransfer", "DeleteCertificate",
 				"ExtendedTriggerMessage", "GetConfiguration", "GetInstalledCertificateIds", "GetLog", "InstallCertificate",
 				"RemoteStartTransaction", "RemoteStopTransaction", "Reset", "SignedUpdateFirmware", "TriggerMessage",
@@ -40,12 +42,16 @@ func TestProfileWrapperDirections(t *testing.T) {
 		},
 		{
 			name: "OCPP 2.0.1", profile: (*ocpp201.Profile)(nil),
-			inbound:  []string{"Authorize", "BootNotification", "Heartbeat", "MeterValues", "NotifyReport", "StatusNotification", "TransactionEvent"},
-			outbound: []string{"GetBaseReport", "GetReport", "GetVariables", "RequestStartTransaction", "RequestStopTransaction", "Reset", "SetVariables", "TriggerMessage"},
+			inbound: []string{
+				"ClearedChargingLimit", "DataTransfer", "FirmwareStatusNotification", "Get15118EVCertificate", "GetCertificateStatus", "LogStatusNotification", "NotifyChargingLimit", "NotifyEVChargingNeeds", "NotifyEVChargingSchedule", "PublishFirmwareStatusNotification", "ReportChargingProfiles", "SecurityEventNotification", "SignCertificate", "Authorize", "BootNotification", "Heartbeat", "MeterValues", "NotifyReport", "StatusNotification", "TransactionEvent"},
+			after: []string{"BootNotification"},
+			outbound: []string{
+				"CertificateSigned", "ChangeAvailability", "ClearChargingProfile", "CostUpdated", "DataTransfer", "DeleteCertificate", "GetChargingProfiles", "GetInstalledCertificateIds", "GetLog", "InstallCertificate", "PublishFirmware", "SetChargingProfile", "UnlockConnector", "UnpublishFirmware", "UpdateFirmware", "GetBaseReport", "GetReport", "GetVariables", "RequestStartTransaction", "RequestStopTransaction", "Reset", "SetVariables", "TriggerMessage"},
 		},
 		{
 			name: "OCPP 2.1", profile: (*ocpp21.Profile)(nil),
 			inbound: []string{
+				"DataTransfer", "LogStatusNotification", "SecurityEventNotification",
 				"Authorize", "BatterySwap", "BootNotification", "ClearedChargingLimit", "ClosePeriodicEventStream",
 				"FirmwareStatusNotification", "Get15118EVCertificate", "GetCertificateChainStatus", "GetCertificateStatus", "Heartbeat",
 				"MeterValues", "NotifyChargingLimit", "NotifyDERAlarm", "NotifyDERStartStop", "NotifyEVChargingNeeds",
@@ -53,7 +59,9 @@ func TestProfileWrapperDirections(t *testing.T) {
 				"OpenPeriodicEventStream", "PublishFirmwareStatusNotification", "PullDynamicScheduleUpdate", "ReportChargingProfiles",
 				"ReportDERControl", "SignCertificate", "StatusNotification", "TransactionEvent", "VatNumberValidation",
 			},
+			after: []string{"BootNotification"},
 			outbound: []string{
+				"ChangeAvailability", "DataTransfer", "GetLog", "UnlockConnector",
 				"AFRRSignal", "AdjustPeriodicEventStream", "CertificateSigned", "ChangeTransactionTariff", "ClearChargingProfile",
 				"ClearDERControl", "ClearTariffs", "CostUpdated", "DeleteCertificate", "GetBaseReport", "GetChargingProfiles",
 				"GetDERControl", "GetInstalledCertificateIds", "GetPeriodicEventStream", "GetReport", "GetTariffs", "GetVariables", "TriggerMessage",

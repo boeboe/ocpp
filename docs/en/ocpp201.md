@@ -28,14 +28,22 @@ err = profile.HandleBootNotification(func(
 })
 ```
 
-- Station → CSMS handlers: `Heartbeat`, `StatusNotification`, `Authorize`,
-  `TransactionEvent`, `MeterValues`, `NotifyReport`
-- CSMS → station calls: `GetVariables`, `SetVariables`, `GetBaseReport`,
-  `RequestStartTransaction`, `RequestStopTransaction`, `Reset`
+| Area | Station → CSMS (`Handle…`) | CSMS → station (`Call…`) |
+|---|---|---|
+| Registration, status | `BootNotification`, `Heartbeat`, `StatusNotification` | `Reset`, `ChangeAvailability`, `UnlockConnector`, `TriggerMessage` |
+| Authorization, transactions | `Authorize`, `TransactionEvent`, `MeterValues` | `RequestStartTransaction`, `RequestStopTransaction`, `CostUpdated` |
+| Configuration, reports | `NotifyReport` | `GetVariables`, `SetVariables`, `GetBaseReport`, `GetReport` |
+| Smart charging | `NotifyEVChargingNeeds`, `NotifyEVChargingSchedule`, `NotifyChargingLimit`, `ClearedChargingLimit`, `ReportChargingProfiles` | `SetChargingProfile`, `GetChargingProfiles`, `ClearChargingProfile` |
+| Certificates, security | `SignCertificate`, `Get15118EVCertificate`, `GetCertificateStatus`, `SecurityEventNotification` | `CertificateSigned`, `InstallCertificate`, `DeleteCertificate`, `GetInstalledCertificateIds` |
+| Firmware, logs | `FirmwareStatusNotification`, `PublishFirmwareStatusNotification`, `LogStatusNotification` | `UpdateFirmware`, `PublishFirmware`, `UnpublishFirmware`, `GetLog` |
+| Other | `DataTransfer` | `DataTransfer` |
 
-Actions without a wrapper (Device Model, monitoring, display, reservation, smart
-charging, certificates, firmware and more) are available through the generated
-types with `csms.Handle` and `csms.Call`.
+`HandleBootNotificationAfter` registers work to run after the BootNotification
+response has been sent.
+
+Actions without a wrapper (monitoring, display, reservation, local authorization
+lists and more) are available through the generated types with `csms.Handle` and
+`csms.Call`.
 
 Registration state works as in 1.6
 ([Boot registration state and reconnects](registration.md)). Outbound calls on a
