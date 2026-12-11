@@ -254,6 +254,12 @@ type Config struct {
 	// message closes the connection. Use OnFrame to see what was received.
 	IgnoreInvalidMessages bool
 	UniqueIDGenerator     func() string // default uuid.NewString
+	// Logger receives connection and message events. It is called
+	// synchronously, so it should not block.
+	Logger protocol.Logger
+	// Metrics receives measurements. Unlike with a csms.Server it is called
+	// synchronously, so it should only aggregate.
+	Metrics protocol.Metrics
 }
 
 func (config Config) validate() error {
@@ -879,14 +885,17 @@ func (s *Station) Run(ctx context.Context) error {
 		// dropped — so the shared "reconnect or return" logic below only
 		// needs to look at one variable regardless of which happened.
 		s.setState(Connecting)
+		started := time.Now()
 		conn, attemptErr := s.dial(ctx, stop)
 		if attemptErr == nil {
 			attempt = 0
+			connected := time.Now()
 			s.setConn(conn)
 			s.setState(Connected)
 			if reconnectRequested() {
 				go retire(conn)
 			}
+			s.observeConnected()
 			// Start the read loop before OnConnect. A connection hook commonly
 			// sends BootNotification synchronously; its CALLRESULT can only be
 			// resolved while the read loop is running.
@@ -910,6 +919,7 @@ func (s *Station) Run(ctx context.Context) error {
 			if s.config.ReconnectPolicy == nil {
 				s.setFinal(run, &requests)
 			}
+			s.observeDisconnected(attemptErr, time.Since(connected))
 			s.callOnDisconnect(attemptErr)
 		} else {
 			s.setState(Disconnected)
@@ -918,6 +928,7 @@ func (s *Station) Run(ctx context.Context) error {
 				if s.config.ReconnectPolicy == nil {
 					s.setFinal(run, &requests)
 				}
+				s.observeConnectFailed(attemptErr, time.Since(started))
 				s.callOnConnectError(attemptErr)
 			}
 		}
@@ -1039,7 +1050,11 @@ func (s *Station) dial(ctx context.Context, stop <-chan struct{}) (*stationConn,
 	connection.pingInterval = settings.pingInterval
 	if onFrame := s.config.OnFrame; onFrame != nil {
 		connection.onFrame = func(frame protocol.Frame) {
-			defer func() { _ = recover() }()
+			defer func() {
+				if recover() != nil {
+					s.log(protocol.LogRecord{Level: protocol.LogError, Event: protocol.LogFrameHookFailed, Reason: "on_frame_panic"})
+				}
+			}()
 			onFrame(s, frame)
 		}
 	}
@@ -1110,9 +1125,14 @@ func (s *Station) readLoop(conn *stationConn) error {
 			// know, without a response, mirroring csms.Server.
 			var unsupported *protocol.UnsupportedMessageTypeError
 			if errors.As(err, &unsupported) {
+				s.log(protocol.LogRecord{
+					Level: protocol.LogWarn, Event: protocol.LogMessageIgnored,
+					MessageType: unsupported.Type, MessageID: unsupported.ID, Reason: "unsupported_message_type",
+				})
 				continue
 			}
 			if s.config.IgnoreInvalidMessages {
+				s.log(protocol.LogRecord{Level: protocol.LogWarn, Event: protocol.LogMessageIgnored, Reason: "invalid_message"})
 				if reply, ok := rpcerror.ForInvalidMessage(s.config.Version, data); ok {
 					_ = conn.send(conn.ctx, reply)
 				}
@@ -1138,6 +1158,11 @@ func (s *Station) readLoop(conn *stationConn) error {
 // the callback may itself use Call. It is dropped if the handler queue is
 // full.
 func (s *Station) dispatchCallResultError(conn *stationConn, message protocol.CallResultError) {
+	record := protocol.LogRecord{
+		Level: protocol.LogWarn, Event: protocol.LogCallResultError,
+		MessageType: protocol.CallResultErrorType, MessageID: message.ID, ErrorCode: message.Code,
+	}
+	s.log(record)
 	if s.config.OnCallResultError == nil {
 		return
 	}
@@ -1168,7 +1193,10 @@ func (s *Station) dispatchCallResultError(conn *stationConn, message protocol.Ca
 			return
 		}
 		defer func() {
-			_ = recover()
+			if recover() != nil {
+				record.Level, record.Reason = protocol.LogError, "on_call_result_error_panic"
+				s.log(record)
+			}
 			<-s.handlerSlots
 		}()
 		s.config.OnCallResultError(s, message)
@@ -1210,7 +1238,10 @@ func (s *Station) dispatch(conn *stationConn, call protocol.Call) {
 	s.handlersMu.RLock()
 	handler, ok := s.handlers[call.Action]
 	s.handlersMu.RUnlock()
+	observed := s.observeCall(call)
 	if !ok {
+		observed.received()
+		observed.rejected(protocol.LogWarn, protocol.NotImplemented, "action_not_registered")
 		_ = conn.send(conn.ctx, protocol.CallError{
 			ID: call.ID, Code: "NotImplemented",
 			Description: "no station handler registered for " + call.Action, Details: json.RawMessage(`{}`),
@@ -1224,6 +1255,7 @@ func (s *Station) dispatch(conn *stationConn, call protocol.Call) {
 		// handlerSlots slot: reject this one immediately instead of
 		// piling up an unbounded number of goroutines (each holding its
 		// own stack and the CALL's payload) waiting behind them.
+		observed.rejected(protocol.LogWarn, protocol.GenericError, "handler_queue_full")
 		_ = conn.send(conn.ctx, protocol.CallError{
 			ID: call.ID, Code: "GenericError",
 			Description: "too many pending calls", Details: json.RawMessage(`{}`),
@@ -1270,26 +1302,35 @@ func (s *Station) dispatch(conn *stationConn, call protocol.Call) {
 		// working even if someone later reordered the two statements.
 		defer func() {
 			if recover() != nil {
+				observed.rejected(protocol.LogError, protocol.InternalError, "handler_panic")
 				_ = conn.send(ctx, protocol.CallError{ID: call.ID, Code: "InternalError", Description: "internal error", Details: json.RawMessage(`{}`)})
 			}
 			<-s.handlerSlots
 		}()
+		observed.start = time.Now()
+		observed.received()
 		payload, err := handler(ctx, call.Payload)
 		if err != nil {
 			var callErr *CallError
 			if errors.As(err, &callErr) {
 				response := normalizeCallError(s.config.Version, callErr)
 				response.ID = call.ID
+				observed.rejected(protocol.LogWarn, response.Code, "handler_error")
 				_ = conn.send(ctx, response)
 				return
 			}
 			// Other errors are not sent as they are, since their text may hold
 			// internal details. A handler returns *CallError to choose what
 			// the CSMS sees.
+			observed.rejected(protocol.LogWarn, protocol.InternalError, "handler_error")
 			_ = conn.send(ctx, protocol.CallError{ID: call.ID, Code: "InternalError", Description: "internal error", Details: json.RawMessage(`{}`)})
 			return
 		}
-		_ = conn.send(ctx, protocol.CallResult{ID: call.ID, Payload: payload})
+		if err := conn.send(ctx, protocol.CallResult{ID: call.ID, Payload: payload}); err != nil {
+			observed.rejected(protocol.LogError, protocol.InternalError, "response_write_failed")
+			return
+		}
+		observed.completed()
 	}()
 }
 

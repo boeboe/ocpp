@@ -119,6 +119,39 @@ within that time.
 > interval the BootNotification confirmation returned: that is up to the
 > application.
 
+## Logging and metrics
+
+`Config.Logger` and `Config.Metrics` receive connection and message events. The
+types live in `protocol` and `csms` uses the same ones, so one implementation
+can serve both sides.
+
+```go
+st, err := station.New(station.Config{
+    URL: "wss://csms.example.com", Identity: "STATION-01", Version: protocol.OCPP16,
+    Logger: protocol.LoggerFunc(func(ctx context.Context, record protocol.LogRecord) {
+        slog.Info(string(record.Event), "station", record.Identity,
+            "action", record.Action, "reason", record.Reason)
+    }),
+    Metrics: protocol.MetricsFunc(func(ctx context.Context, event protocol.MetricEvent) {
+        // Aggregate event.Type, event.Action, event.ErrorCode, event.Duration.
+    }),
+})
+```
+
+| What happened | Log event | Metric |
+|---|---|---|
+| Connected / disconnected | `session.connected`, `session.disconnected` | `MetricSessionConnected`, `MetricSessionDisconnected` |
+| An attempt to connect failed | `session.connect_failed` | `MetricSessionConnectFailed` |
+| A CALL from the CSMS | `call.received`, `call.completed`, `call.rejected` | `MetricCallReceived`, `MetricCallCompleted`, `MetricCallRejected` |
+| `station.Call` | — | `MetricOutboundCall…` |
+| An ignored message, a CALLRESULTERROR | `message.ignored`, `call.result_error` | — |
+
+Logs never contain payloads, passwords or the text of a handler's error. Use
+`Config.OnFrame` if you need the raw messages.
+
+Both hooks are called **synchronously**, so slow work in them slows the station
+down.
+
 ## Running many chargers
 
 Keep your own `map[string]*station.Station`; this package only handles the

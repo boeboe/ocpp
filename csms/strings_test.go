@@ -35,8 +35,6 @@ func TestEnumStrings(t *testing.T) {
 		"reject_new":                   RejectNewSession,
 		"replace_existing":             ReplaceExistingSession,
 		"SessionState(99)":             SessionState(99),
-		"MetricEventType(99)":          MetricEventType(99),
-		"LogLevel(99)":                 LogLevel(99),
 		"SecurityProfile(99)":          SecurityProfile(99),
 		"DuplicateSessionDecision(99)": DuplicateSessionDecision(99),
 	} {

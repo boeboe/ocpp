@@ -3,7 +3,9 @@ package station
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"time"
 
 	"github.com/seanlee0923/ocpp/internal/jsonint"
 	"github.com/seanlee0923/ocpp/protocol"
@@ -49,11 +51,22 @@ func Call[Request protocol.Payload, Confirmation protocol.Payload](
 	if err != nil {
 		return zero, err
 	}
+	metric := protocol.MetricEvent{MessageType: protocol.CallType, Action: request.ActionName()}
 	response, err := conn.registerCall(id, s.config.MaxPendingCalls)
 	if err != nil {
+		if errors.Is(err, ErrTooManyPendingCalls) {
+			metric.Type = protocol.MetricOutboundCallRejected
+			s.record(metric)
+		}
 		return zero, err
 	}
 	defer conn.unregisterCall(id)
+	start := time.Now()
+	// finish records how the call ended.
+	finish := func(eventType protocol.MetricEventType) {
+		metric.Type, metric.Duration = eventType, time.Since(start)
+		s.record(metric)
+	}
 
 	callCtx := ctx
 	cancel := func() {}
@@ -64,29 +77,42 @@ func Call[Request protocol.Payload, Confirmation protocol.Payload](
 
 	release, err := conn.acquireCallSlot(callCtx)
 	if err != nil {
+		finish(contextOutcome(callCtx.Err()))
 		return zero, err
 	}
 	defer release()
 
 	if err := conn.send(callCtx, protocol.Call{ID: id, Action: request.ActionName(), Payload: payload}); err != nil {
+		finish(contextOutcome(callCtx.Err()))
 		return zero, err
 	}
+	s.record(protocol.MetricEvent{Type: protocol.MetricOutboundCallSent, MessageType: protocol.CallType, Action: request.ActionName()})
 
 	select {
 	case outcome := <-response:
 		if outcome.err != nil {
+			var remote *RemoteCallError
+			if errors.As(outcome.err, &remote) {
+				metric.ErrorCode = remote.Code
+			}
+			finish(protocol.MetricOutboundCallFailed)
 			return zero, outcome.err
 		}
 		if err := zero.ValidateJSON(outcome.payload); err != nil {
+			finish(protocol.MetricOutboundCallFailed)
 			return zero, fmt.Errorf("station: invalid %s confirmation from CSMS: %w", request.ActionName(), err)
 		}
 		if err := jsonint.Unmarshal(outcome.payload, &zero); err != nil {
+			finish(protocol.MetricOutboundCallFailed)
 			return zero, fmt.Errorf("station: decode %s confirmation: %w", request.ActionName(), err)
 		}
+		finish(protocol.MetricOutboundCallCompleted)
 		return zero, nil
 	case <-callCtx.Done():
+		finish(contextOutcome(callCtx.Err()))
 		return zero, callCtx.Err()
 	case <-conn.closed:
+		finish(protocol.MetricOutboundCallFailed)
 		return zero, ErrNotConnected
 	}
 }

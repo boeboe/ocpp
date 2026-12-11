@@ -11,6 +11,10 @@ note를 통한 API 변경을 허용하며, `v1`부터 같은 major 내 source co
 
 ### Added
 
+- `station.Config`에 `Logger`와 `Metrics` 추가. 로그·메트릭 타입은 `protocol`로 옮겼고
+  `csms`의 이름은 alias로 남아 기존 코드는 그대로 동작한다. 접속 실패용
+  `LogSessionConnectFailed`, `MetricSessionConnectFailed`가 새로 생겼다.
+  ([#38](https://github.com/seanlee0923/ocpp/issues/38))
 - profile wrapper를 버전 간에 맞췄다. 한 버전에서 wrapper가 있는 Action은 그 Action이
   있는 모든 버전에 있다. ([#37](https://github.com/seanlee0923/ocpp/issues/37))
   - `ocpp201`: `DataTransfer`, smart charging, 인증서, firmware, 로그 관련 `Handle` 13개와

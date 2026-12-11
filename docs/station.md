@@ -108,6 +108,37 @@ st, err := station.New(station.Config{
 > **않습니다**) ping/pong으로는 만족되지 않습니다. BootNotification 응답의 `Interval`
 > 주기로 실제 Heartbeat을 `station.Call`로 보내야 하며, 이는 애플리케이션 책임입니다.
 
+## 로그와 메트릭
+
+`Config.Logger`와 `Config.Metrics`로 연결과 메시지 이벤트를 받습니다. 타입은 `protocol`에
+있고 `csms`도 같은 것을 쓰므로, 구현 하나를 양쪽에 연결할 수 있습니다.
+
+```go
+st, err := station.New(station.Config{
+    URL: "wss://csms.example.com", Identity: "STATION-01", Version: protocol.OCPP16,
+    Logger: protocol.LoggerFunc(func(ctx context.Context, record protocol.LogRecord) {
+        slog.Info(string(record.Event), "station", record.Identity,
+            "action", record.Action, "reason", record.Reason)
+    }),
+    Metrics: protocol.MetricsFunc(func(ctx context.Context, event protocol.MetricEvent) {
+        // event.Type, event.Action, event.ErrorCode, event.Duration을 집계합니다.
+    }),
+})
+```
+
+| 무슨 일 | Log event | Metric |
+|---|---|---|
+| 연결됨 / 끊김 | `session.connected`, `session.disconnected` | `MetricSessionConnected`, `MetricSessionDisconnected` |
+| 접속 시도 실패 | `session.connect_failed` | `MetricSessionConnectFailed` |
+| CSMS의 CALL 처리 | `call.received`, `call.completed`, `call.rejected` | `MetricCallReceived`, `MetricCallCompleted`, `MetricCallRejected` |
+| `station.Call` | — | `MetricOutboundCall…` |
+| 무시한 메시지, CALLRESULTERROR | `message.ignored`, `call.result_error` | — |
+
+로그에는 payload, 비밀번호, handler의 에러 문자열이 들어가지 않습니다. 원본 메시지가
+필요하면 `Config.OnFrame`을 쓰세요.
+
+두 hook 모두 **동기 호출**이므로 오래 걸리는 작업을 넣으면 station이 그만큼 느려집니다.
+
 ## 여러 충전기 운영
 
 여러 charger를 동시에 운영하려면 호출자가 직접 `map[string]*station.Station`을 관리합니다.

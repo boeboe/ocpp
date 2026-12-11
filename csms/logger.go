@@ -6,53 +6,37 @@ import (
 	"github.com/seanlee0923/ocpp/protocol"
 )
 
-type LogLevel uint8
-
-const (
-	LogDebug LogLevel = iota + 1
-	LogInfo
-	LogWarn
-	LogError
+// The logging types are defined in protocol so that a Server and a
+// station.Station can share a Logger.
+type (
+	LogLevel   = protocol.LogLevel
+	LogEvent   = protocol.LogEvent
+	LogRecord  = protocol.LogRecord
+	Logger     = protocol.Logger
+	LoggerFunc = protocol.LoggerFunc
 )
 
-type LogEvent string
-
 const (
-	LogSessionConnected    LogEvent = "session.connected"
-	LogSessionDisconnected LogEvent = "session.disconnected"
-	LogCallReceived        LogEvent = "call.received"
-	LogCallCompleted       LogEvent = "call.completed"
-	LogCallRejected        LogEvent = "call.rejected"
-	LogCallAfterFailed     LogEvent = "call.after_failed"
-	LogSendReceived        LogEvent = "send.received"
-	LogSendCompleted       LogEvent = "send.completed"
-	LogSendDropped         LogEvent = "send.dropped"
-	LogMessageIgnored      LogEvent = "message.ignored"
-	LogCallResultError     LogEvent = "call.result_error"
-	LogFrameHookFailed     LogEvent = "frame.hook_failed"
+	LogDebug = protocol.LogDebug
+	LogInfo  = protocol.LogInfo
+	LogWarn  = protocol.LogWarn
+	LogError = protocol.LogError
 )
 
-// LogRecord contains protocol metadata only. Payloads, credentials,
-// certificates, idTokens and handler error text are intentionally omitted.
-type LogRecord struct {
-	Level       LogLevel
-	Event       LogEvent
-	Identity    string
-	Version     protocol.Version
-	MessageType protocol.MessageTypeID
-	MessageID   string
-	Action      string
-	ErrorCode   ErrorCode
-	Reason      string
-}
-
-type Logger interface {
-	Log(context.Context, LogRecord)
-}
-
-type LoggerFunc func(context.Context, LogRecord)
-
-func (f LoggerFunc) Log(ctx context.Context, record LogRecord) { f(ctx, record) }
+const (
+	LogSessionConnected    = protocol.LogSessionConnected
+	LogSessionDisconnected = protocol.LogSessionDisconnected
+	LogCallReceived        = protocol.LogCallReceived
+	LogCallCompleted       = protocol.LogCallCompleted
+	LogCallRejected        = protocol.LogCallRejected
+	LogCallAfterFailed     = protocol.LogCallAfterFailed
+	LogSendReceived        = protocol.LogSendReceived
+	LogSendCompleted       = protocol.LogSendCompleted
+	LogSendDropped         = protocol.LogSendDropped
+	LogMessageIgnored      = protocol.LogMessageIgnored
+	LogCallResultError     = protocol.LogCallResultError
+	LogFrameHookFailed     = protocol.LogFrameHookFailed
+)
 
 func (s *Server) log(ctx context.Context, record LogRecord) {
 	if s.config.Logger == nil {

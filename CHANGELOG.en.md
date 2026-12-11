@@ -11,6 +11,11 @@ the same major version.
 
 ### Added
 
+- Added `Logger` and `Metrics` to `station.Config`. The logging and metric types
+  moved to `protocol`; the names in `csms` remain as aliases, so existing code
+  keeps working. `LogSessionConnectFailed` and `MetricSessionConnectFailed` are
+  new, for failed connection attempts.
+  ([#38](https://github.com/seanlee0923/ocpp/issues/38))
 - Aligned the profile wrappers across versions: an action wrapped for one
   version is now wrapped for every version that has it.
   ([#37](https://github.com/seanlee0923/ocpp/issues/37))
