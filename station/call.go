@@ -1,6 +1,7 @@
 package station
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -83,7 +84,7 @@ func Call[Request protocol.Payload, Confirmation protocol.Payload](
 	defer release()
 
 	if err := conn.send(callCtx, protocol.Call{ID: id, Action: request.ActionName(), Payload: payload}); err != nil {
-		finish(contextOutcome(callCtx.Err()))
+		finish(contextOutcome(cmp.Or(callCtx.Err(), err)))
 		return zero, err
 	}
 	s.record(protocol.MetricEvent{Type: protocol.MetricOutboundCallSent, MessageType: protocol.CallType, Action: request.ActionName()})

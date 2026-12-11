@@ -26,16 +26,18 @@ const (
 const (
 	LogSessionConnected    = protocol.LogSessionConnected
 	LogSessionDisconnected = protocol.LogSessionDisconnected
-	LogCallReceived        = protocol.LogCallReceived
-	LogCallCompleted       = protocol.LogCallCompleted
-	LogCallRejected        = protocol.LogCallRejected
-	LogCallAfterFailed     = protocol.LogCallAfterFailed
-	LogSendReceived        = protocol.LogSendReceived
-	LogSendCompleted       = protocol.LogSendCompleted
-	LogSendDropped         = protocol.LogSendDropped
-	LogMessageIgnored      = protocol.LogMessageIgnored
-	LogCallResultError     = protocol.LogCallResultError
-	LogFrameHookFailed     = protocol.LogFrameHookFailed
+	// LogSessionConnectFailed is reported only by a station.Station.
+	LogSessionConnectFailed = protocol.LogSessionConnectFailed
+	LogCallReceived         = protocol.LogCallReceived
+	LogCallCompleted        = protocol.LogCallCompleted
+	LogCallRejected         = protocol.LogCallRejected
+	LogCallAfterFailed      = protocol.LogCallAfterFailed
+	LogSendReceived         = protocol.LogSendReceived
+	LogSendCompleted        = protocol.LogSendCompleted
+	LogSendDropped          = protocol.LogSendDropped
+	LogMessageIgnored       = protocol.LogMessageIgnored
+	LogCallResultError      = protocol.LogCallResultError
+	LogFrameHookFailed      = protocol.LogFrameHookFailed
 )
 
 func (s *Server) log(ctx context.Context, record LogRecord) {

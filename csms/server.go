@@ -435,6 +435,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}()
 	s.callOnConnect(session)
 	err = <-readResult
+	lasted := time.Since(session.connectedAt)
 	_ = session.closeWithError(err)
 	graceCtx, graceCancel := context.WithTimeout(context.Background(), disconnectHandlerGrace)
 	_ = session.waitHandlers(graceCtx)
@@ -449,7 +450,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.log(context.Background(), record)
 	session.recordMetric(MetricEvent{
 		Type: MetricSessionDisconnected, Identity: session.identity, Version: session.version,
-		Duration: time.Since(session.connectedAt),
+		Duration: lasted,
 	})
 }
 

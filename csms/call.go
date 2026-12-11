@@ -1,6 +1,7 @@
 package csms
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -87,7 +88,7 @@ func Call[Request protocol.Payload, Confirmation protocol.Payload](
 	}
 	defer release()
 	if err := session.send(callCtx, protocol.Call{ID: id, Action: request.ActionName(), Payload: payload}); err != nil {
-		finish(classifyContextOutcome(callCtx.Err()))
+		finish(classifyContextOutcome(cmp.Or(callCtx.Err(), err)))
 		return zero, err
 	}
 	session.recordMetric(MetricEvent{

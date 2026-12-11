@@ -904,6 +904,7 @@ func (s *Station) Run(ctx context.Context) error {
 			s.callOnConnect()
 
 			attemptErr = <-connectionResult
+			lasted := time.Since(connected)
 			conn.close(attemptErr)
 			// If the Station closed it itself, attemptErr is only the read
 			// failing afterwards; report why it was closed.
@@ -919,7 +920,7 @@ func (s *Station) Run(ctx context.Context) error {
 			if s.config.ReconnectPolicy == nil {
 				s.setFinal(run, &requests)
 			}
-			s.observeDisconnected(attemptErr, time.Since(connected))
+			s.observeDisconnected(attemptErr, lasted)
 			s.callOnDisconnect(attemptErr)
 		} else {
 			s.setState(Disconnected)
@@ -1328,6 +1329,9 @@ func (s *Station) dispatch(conn *stationConn, call protocol.Call) {
 		}
 		if err := conn.send(ctx, protocol.CallResult{ID: call.ID, Payload: payload}); err != nil {
 			observed.rejected(protocol.LogError, protocol.InternalError, "response_write_failed")
+			// Not ctx, which may be what failed the write: the CSMS is
+			// waiting for an answer as long as the connection is up.
+			_ = conn.send(conn.ctx, protocol.CallError{ID: call.ID, Code: "InternalError", Description: "internal error", Details: json.RawMessage(`{}`)})
 			return
 		}
 		observed.completed()

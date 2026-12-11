@@ -31,6 +31,8 @@ const (
 	MetricOutboundCallFailed    = protocol.MetricOutboundCallFailed
 	MetricOutboundCallTimeout   = protocol.MetricOutboundCallTimeout
 	MetricOutboundCallCanceled  = protocol.MetricOutboundCallCanceled
+	// MetricSessionConnectFailed is recorded only by a station.Station.
+	MetricSessionConnectFailed = protocol.MetricSessionConnectFailed
 )
 
 // maxConcurrentMetricDispatch is the capacity of a Server's metric queue,

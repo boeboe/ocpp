@@ -82,6 +82,8 @@ func label(eventType csms.MetricEventType) string {
 		return "outbound_call_timeout"
 	case csms.MetricOutboundCallCanceled:
 		return "outbound_call_canceled"
+	case csms.MetricSessionConnectFailed:
+		return "session_connect_failed"
 	default:
 		return "unknown"
 	}

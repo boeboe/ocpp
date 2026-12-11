@@ -227,3 +227,83 @@ func TestStationSurvivesPanickingLoggerAndMetrics(t *testing.T) {
 		t.Fatalf("Run = %v, want the handshake error", err)
 	}
 }
+
+// A handler that outlives CallTimeout cannot send its result any more. The
+// CSMS must still get the answer that is reported.
+func TestStationAnswersWhenTheResultCannotBeSent(t *testing.T) {
+	connected := make(chan *csms.Session, 1)
+	server, err := csms.New(csms.Config{Versions: []protocol.Version{protocol.OCPP16}, OnConnect: func(session *csms.Session) { connected <- session }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	httpServer := httptest.NewServer(server)
+	defer httpServer.Close()
+	st, err := station.New(station.Config{URL: wsURL(httpServer.URL), Identity: "CP-001", Version: protocol.OCPP16, CallTimeout: 50 * time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := station.Handle(st, func(context.Context, v16.ResetRequest) (v16.ResetConfirmation, error) {
+		time.Sleep(100 * time.Millisecond)
+		return v16.ResetConfirmation{Status: v16.ResetConfirmationStatusAccepted}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	runInBackground(t, st)
+	session := <-connected
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	_, err = csms.Call[v16.ResetRequest, v16.ResetConfirmation](ctx, session, v16.ResetRequest{Type: v16.ResetRequestTypeSoft})
+	var remote *csms.RemoteCallError
+	if !errors.As(err, &remote) || remote.Code != protocol.InternalError {
+		t.Fatalf("Reset = %v, want an InternalError CALLERROR", err)
+	}
+}
+
+// How long a connection lasted does not include waiting for handlers to finish
+// after it ended.
+func TestStationDisconnectDurationExcludesHandlerWait(t *testing.T) {
+	connected := make(chan *csms.Session, 1)
+	server, err := csms.New(csms.Config{Versions: []protocol.Version{protocol.OCPP16}, OnConnect: func(session *csms.Session) { connected <- session }})
+	if err != nil {
+		t.Fatal(err)
+	}
+	httpServer := httptest.NewServer(server)
+	defer httpServer.Close()
+	durations := make(chan time.Duration, 1)
+	st, err := station.New(station.Config{
+		URL: wsURL(httpServer.URL), Identity: "CP-001", Version: protocol.OCPP16,
+		Metrics: protocol.MetricsFunc(func(_ context.Context, event protocol.MetricEvent) {
+			if event.Type == protocol.MetricSessionDisconnected {
+				durations <- event.Duration
+			}
+		}),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	running := make(chan struct{})
+	if err := station.Handle(st, func(context.Context, v16.ResetRequest) (v16.ResetConfirmation, error) {
+		close(running)
+		time.Sleep(time.Second) // ignores cancellation
+		return v16.ResetConfirmation{Status: v16.ResetConfirmationStatusAccepted}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	started := time.Now()
+	runInBackground(t, st)
+	session := <-connected
+	go func() {
+		_, _ = csms.Call[v16.ResetRequest, v16.ResetConfirmation](context.Background(), session, v16.ResetRequest{Type: v16.ResetRequestTypeSoft})
+	}()
+	<-running
+	st.Stop()
+	ended := time.Since(started)
+	select {
+	case lasted := <-durations:
+		if lasted > ended+500*time.Millisecond {
+			t.Errorf("Duration = %v for a connection that ended after %v", lasted, ended)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("no disconnect reported")
+	}
+}
