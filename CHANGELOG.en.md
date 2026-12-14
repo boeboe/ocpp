@@ -9,18 +9,10 @@ the same major version.
 
 ## [Unreleased]
 
-### Fixed
+## [0.9.0] - 2026-12-14
 
-- Profiles refused with `SecurityError` what a `Pending` station sent in answer
-  to `GetLog`, `UpdateFirmware`, `SignedUpdateFirmware`, `PublishFirmware`,
-  `GetChargingProfiles` or `GetDERControl`.
-  ([#41](https://github.com/seanlee0923/ocpp/issues/41))
-- `csms.Server.SessionCount` built a list of every session to count them. It now
-  keeps a counter, so its cost no longer grows with the number of connections.
-  ([#39](https://github.com/seanlee0923/ocpp/issues/39))
-- A session that ended while its replacement was being set up stayed in
-  `Sessions`, `Session` and `SessionCount` if the replacement then failed to
-  upgrade. ([#40](https://github.com/seanlee0923/ocpp/issues/40))
+Adds logging and metrics to `station` and aligns the profile wrappers across
+versions. **Upgrading from v0.8 needs no code changes.**
 
 ### Added
 
@@ -45,6 +37,19 @@ the same major version.
   `protocol.MessageTypeID`, `PayloadDirection` and each profile's
   `RegistrationState`. They now print as names instead of numbers with `%v`.
   ([#36](https://github.com/seanlee0923/ocpp/issues/36))
+
+### Fixed
+
+- Profiles refused with `SecurityError` what a `Pending` station sent in answer
+  to `GetLog`, `UpdateFirmware`, `SignedUpdateFirmware`, `PublishFirmware`,
+  `GetChargingProfiles` or `GetDERControl`.
+  ([#41](https://github.com/seanlee0923/ocpp/issues/41))
+- `csms.Server.SessionCount` built a list of every session to count them. It now
+  keeps a counter, so its cost no longer grows with the number of connections.
+  ([#39](https://github.com/seanlee0923/ocpp/issues/39))
+- A session that ended while its replacement was being set up stayed in
+  `Sessions`, `Session` and `SessionCount` if the replacement then failed to
+  upgrade. ([#40](https://github.com/seanlee0923/ocpp/issues/40))
 
 ## [0.8.0] - 2026-12-11
 
@@ -588,7 +593,8 @@ layer.
   helper (`callBooted`). Public method names, signatures, and behavior are
   unchanged.
 
-[Unreleased]: https://github.com/seanlee0923/ocpp/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/seanlee0923/ocpp/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/seanlee0923/ocpp/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/seanlee0923/ocpp/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/seanlee0923/ocpp/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/seanlee0923/ocpp/compare/v0.6.1...v0.7.0

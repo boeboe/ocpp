@@ -9,17 +9,10 @@ note를 통한 API 변경을 허용하며, `v1`부터 같은 major 내 source co
 
 ## [Unreleased]
 
-### Fixed
+## [0.9.0] - 2026-12-14
 
-- profile: `Pending` 상태의 충전기에 `GetLog`, `UpdateFirmware`, `SignedUpdateFirmware`,
-  `PublishFirmware`, `GetChargingProfiles`, `GetDERControl`을 요청하면 충전기가 이어서 보내는
-  보고를 `SecurityError`로 거절하던 문제. ([#41](https://github.com/seanlee0923/ocpp/issues/41))
-- `csms.Server.SessionCount`가 개수를 세려고 모든 세션의 목록을 만들던 것을 카운터로
-  바꿨다. 비용이 접속 수에 비례하지 않는다.
-  ([#39](https://github.com/seanlee0923/ocpp/issues/39))
-- 세션 교체를 준비하는 동안 기존 연결이 끊기고 새 연결이 upgrade에 실패하면, 끊긴 세션이
-  `Sessions`, `Session`, `SessionCount`에 계속 남던 문제.
-  ([#40](https://github.com/seanlee0923/ocpp/issues/40))
+`station`에 로깅·메트릭이 생기고 profile wrapper가 버전 간에 맞춰진 릴리스입니다.
+**v0.8에서 코드 수정 없이 올릴 수 있습니다.**
 
 ### Added
 
@@ -40,6 +33,18 @@ note를 통한 API 변경을 허용하며, `v1`부터 같은 major 내 source co
   `SecurityProfile`, `DuplicateSessionDecision`, `protocol.MessageTypeID`,
   `PayloadDirection`, 각 profile의 `RegistrationState`. `%v`로 출력하면 숫자 대신 이름이
   나온다. ([#36](https://github.com/seanlee0923/ocpp/issues/36))
+
+### Fixed
+
+- profile: `Pending` 상태의 충전기에 `GetLog`, `UpdateFirmware`, `SignedUpdateFirmware`,
+  `PublishFirmware`, `GetChargingProfiles`, `GetDERControl`을 요청하면 충전기가 이어서 보내는
+  보고를 `SecurityError`로 거절하던 문제. ([#41](https://github.com/seanlee0923/ocpp/issues/41))
+- `csms.Server.SessionCount`가 개수를 세려고 모든 세션의 목록을 만들던 것을 카운터로
+  바꿨다. 비용이 접속 수에 비례하지 않는다.
+  ([#39](https://github.com/seanlee0923/ocpp/issues/39))
+- 세션 교체를 준비하는 동안 기존 연결이 끊기고 새 연결이 upgrade에 실패하면, 끊긴 세션이
+  `Sessions`, `Session`, `SessionCount`에 계속 남던 문제.
+  ([#40](https://github.com/seanlee0923/ocpp/issues/40))
 
 ## [0.8.0] - 2026-12-11
 
@@ -511,7 +516,8 @@ OCPP 2.1(Edition 2)을 하나의 전송 계층에서 지원합니다.
   공통 제네릭 헬퍼(`callBooted`)로 정리. 공개 메서드 이름·시그니처와 동작은
   변경되지 않았다.
 
-[Unreleased]: https://github.com/seanlee0923/ocpp/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/seanlee0923/ocpp/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/seanlee0923/ocpp/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/seanlee0923/ocpp/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/seanlee0923/ocpp/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/seanlee0923/ocpp/compare/v0.6.1...v0.7.0
