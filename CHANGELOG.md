@@ -9,6 +9,12 @@ note를 통한 API 변경을 허용하며, `v1`부터 같은 major 내 source co
 
 ## [Unreleased]
 
+### Fixed
+
+- 세션을 교체할 때, 이미 도착 중인 응답을 버리고 대기 중인 `Call`을 `ErrSessionReplaced`로
+  실패시키던 문제. 대기 중인 `Call`이 있으면 기존 연결을 최대 3초 더 열어 응답만 받는다.
+  ([#42](https://github.com/seanlee0923/ocpp/issues/42))
+
 ## [0.9.0] - 2026-12-14
 
 `station`에 로깅·메트릭이 생기고 profile wrapper가 버전 간에 맞춰진 릴리스입니다.

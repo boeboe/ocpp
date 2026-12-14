@@ -29,6 +29,11 @@ OnDuplicateSession: func(ctx context.Context, attempt csms.DuplicateSessionAttem
 새 WebSocket upgrade가 성공하기 전에는 기존 세션을 종료하지 않는다. 교체된 세션의 오류는
 `ErrSessionReplaced`다.
 
+교체 시점에 응답을 기다리는 `Call`이 있으면 기존 연결을 최대 3초 더 열어 둔다. 충전기가
+응답을 보내고 바로 재접속하면, 새 연결이 준비됐을 때 그 응답이 아직 읽히기 전일 수 있기
+때문이다. 그동안 기존 세션은 응답만 받는다. 새 `Call`은 `ErrSessionReplaced`로 실패하고,
+기존 연결로 들어온 CALL은 처리하지 않는다. 기다리는 `Call`이 없으면 바로 닫는다.
+
 `OnConnect`는 read loop가 이미 시작된 뒤 별도로 동기 호출되므로 inbound 메시지 처리를
 막지는 않지만, 그 연결을 서빙하는 goroutine은 `OnConnect`가 반환할 때까지 다음 단계(연결
 종료 대기, `OnDisconnect` 호출, 세션 등록 해제)로 진행하지 않는다. `OnConnect`가 반환하지

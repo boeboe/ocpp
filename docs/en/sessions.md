@@ -31,6 +31,13 @@ OnDuplicateSession: func(ctx context.Context, attempt csms.DuplicateSessionAttem
 The existing session is not closed until the new WebSocket upgrade
 succeeds. A replaced session's error is `ErrSessionReplaced`.
 
+If `Call`s are still waiting for a response when the session is replaced, the old
+connection stays open for up to three more seconds: a station that answers and
+reconnects at once can have its new connection ready before the response has
+been read. Meanwhile the old session only receives responses. A new `Call` on it
+fails with `ErrSessionReplaced`, and CALLs arriving on the old connection are not
+handled. With no `Call` waiting, it is closed at once.
+
 `OnConnect` is called synchronously after the read loop has already
 started, so it does not block inbound message processing — but the
 goroutine serving that connection does not move on to the next step

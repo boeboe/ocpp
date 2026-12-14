@@ -70,13 +70,15 @@ type Session struct {
 	metricQueue       chan MetricEvent
 	closed            chan struct{}
 	close             sync.Once
-	errMu             sync.RWMutex
-	closeErr          error
-	connectedAt       time.Time
-	state             atomic.Uint32
-	lastReceivedAt    atomic.Int64
-	lastSentAt        atomic.Int64
-	lastPongAt        atomic.Int64
+	// replaced is set, under pendingMu, once another connection has taken over.
+	replaced       atomic.Bool
+	errMu          sync.RWMutex
+	closeErr       error
+	connectedAt    time.Time
+	state          atomic.Uint32
+	lastReceivedAt atomic.Int64
+	lastSentAt     atomic.Int64
+	lastPongAt     atomic.Int64
 }
 
 func (s *Session) Identity() string          { return s.identity }
@@ -148,6 +150,9 @@ func loadTime(value *atomic.Int64) time.Time {
 func (s *Session) registerCall(id string) (<-chan callOutcome, error) {
 	s.pendingMu.Lock()
 	defer s.pendingMu.Unlock()
+	if s.replaced.Load() {
+		return nil, ErrSessionReplaced
+	}
 	select {
 	case <-s.closed:
 		return nil, ErrSessionClosed
@@ -182,6 +187,11 @@ func (s *Session) acquireCallSlot(ctx context.Context) (func(), error) {
 		return nil, fmt.Errorf("waiting for the previous CALL: %w", ctx.Err())
 	case <-s.closed:
 		return nil, s.Err()
+	}
+	// A replaced session sends nothing more.
+	if s.replaced.Load() {
+		<-s.callSlot
+		return nil, ErrSessionReplaced
 	}
 	// A closing session fails its pending CALL, which frees the turn before
 	// s.closed is closed. s.ctx is canceled before that, so check it here
@@ -312,12 +322,59 @@ func (s *Session) Close() error {
 	return s.closeWithError(ErrSessionClosed)
 }
 
+// replacedResponseGrace is how long a replaced session with unanswered Calls
+// stays open for their responses.
+const replacedResponseGrace = 3 * time.Second
+
+// retire closes a session that another connection has taken over from. A
+// Charging Station may answer and reconnect at once, so a response can still
+// be unread when the new connection is ready. Until the Calls are answered or
+// the grace period ends, the session only reads responses: it sends no Call
+// and handles nothing.
+func (s *Session) retire() {
+	s.pendingMu.Lock()
+	s.replaced.Store(true)
+	waiting := len(s.pending) > 0
+	s.pendingMu.Unlock()
+	if !waiting {
+		_ = s.closeWithError(ErrSessionReplaced)
+		return
+	}
+	go func() {
+		defer func() { _ = s.closeWithError(ErrSessionReplaced) }()
+		timeout := time.NewTimer(replacedResponseGrace)
+		defer timeout.Stop()
+		ticker := time.NewTicker(5 * time.Millisecond)
+		defer ticker.Stop()
+		for {
+			s.pendingMu.Lock()
+			waiting := len(s.pending)
+			s.pendingMu.Unlock()
+			if waiting == 0 {
+				return
+			}
+			select {
+			case <-ticker.C:
+			case <-timeout.C:
+				return
+			case <-s.closed:
+				return
+			}
+		}
+	}()
+}
+
 func (s *Session) closeWithError(cause error) error {
 	var err error
 	s.close.Do(func() {
 		s.state.Store(uint32(SessionClosing))
 		if cause == nil {
 			cause = ErrSessionClosed
+		}
+		// Whatever ends a replaced session, such as the station closing its
+		// old connection, the replacement is why.
+		if s.replaced.Load() {
+			cause = ErrSessionReplaced
 		}
 		s.errMu.Lock()
 		s.closeErr = cause

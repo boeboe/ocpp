@@ -9,6 +9,13 @@ the same major version.
 
 ## [Unreleased]
 
+### Fixed
+
+- Replacing a session discarded a response that was already on its way, failing
+  the pending `Call` with `ErrSessionReplaced`. With a `Call` waiting, the old
+  connection now stays open for up to three seconds to receive responses only.
+  ([#42](https://github.com/seanlee0923/ocpp/issues/42))
+
 ## [0.9.0] - 2026-12-14
 
 Adds logging and metrics to `station` and aligns the profile wrappers across

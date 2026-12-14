@@ -397,7 +397,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if previous != nil {
-		_ = previous.closeWithError(ErrSessionReplaced)
+		previous.retire()
 	}
 	// Record Connected before starting the read loop or calling OnConnect:
 	// both can synchronously produce other events for this session (an
@@ -758,6 +758,14 @@ func (s *Server) readLoop(session *Session) error {
 				continue
 			}
 			return err
+		}
+		if session.replaced.Load() {
+			// Only responses still matter; see Session.retire.
+			switch message.(type) {
+			case protocol.CallResult, protocol.CallError:
+				session.resolve(message)
+			}
+			continue
 		}
 		switch value := message.(type) {
 		case protocol.Call:
