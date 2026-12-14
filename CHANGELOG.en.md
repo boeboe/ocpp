@@ -9,6 +9,10 @@ the same major version.
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-14
+
+Upgrading from v0.9.0 needs no code changes.
+
 ### Fixed
 
 - Replacing a session discarded a response that was already on its way, failing
@@ -600,7 +604,8 @@ layer.
   helper (`callBooted`). Public method names, signatures, and behavior are
   unchanged.
 
-[Unreleased]: https://github.com/seanlee0923/ocpp/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/seanlee0923/ocpp/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/seanlee0923/ocpp/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/seanlee0923/ocpp/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/seanlee0923/ocpp/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/seanlee0923/ocpp/compare/v0.7.0...v0.7.1
