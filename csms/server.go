@@ -276,7 +276,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid charging station identity", http.StatusBadRequest)
 		return
 	}
-	if r.Method != http.MethodGet || !websocket.IsWebSocketUpgrade(r) {
+	// RFC 6455 §4.2.1: an HTTP/1.1 or higher GET. websocket.Upgrader does not
+	// check the HTTP version.
+	if r.Method != http.MethodGet || !r.ProtoAtLeast(1, 1) || !websocket.IsWebSocketUpgrade(r) {
 		http.Error(w, "expected a WebSocket upgrade request", http.StatusBadRequest)
 		return
 	}
