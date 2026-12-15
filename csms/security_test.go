@@ -201,6 +201,62 @@ func TestDefaultIdentityValidation(t *testing.T) {
 	}
 }
 
+// An OCPP charging station identity is an identifierString (OCPP 2.0.1 Part 2;
+// Part 4 §3.1.1 leaves out ':', the Basic Auth separator), so the default
+// validator accepts '*', '=', '+', '|' and '@' as well as the RFC 3986
+// unreserved characters.
+func TestDefaultIdentityValidationAcceptsIdentifierString(t *testing.T) {
+	for _, identity := range []string{"OT-FABRIC-TEST*_=+|@.003", "CP*1", "CP=1", "CP+1", "CP|1", "CP@1", strings.Repeat("x", 255)} {
+		if err := ValidateIdentity(identity); err != nil {
+			t.Errorf("ValidateIdentity(%q) = %v", identity, err)
+		}
+	}
+	for _, identity := range []string{"CP:1", "CP/1", "CP 1", "CP%1", "CP#1", "CP?1", "CP\\1", "CP\x001", "CP\u00e91"} {
+		if err := ValidateIdentity(identity); err == nil {
+			t.Errorf("ValidateIdentity(%q) succeeded", identity)
+		}
+	}
+}
+
+func TestHandshakeWithIdentifierStringIdentity(t *testing.T) {
+	for _, c := range []struct{ path, identity string }{
+		{"/CP-001", "CP-001"}, // control
+		{"/OT-FABRIC-TEST*_=+%7C@.003", "OT-FABRIC-TEST*_=+|@.003"},
+		{"/OT-FABRIC-TEST%2A_%3D%2B%7C%40.003", "OT-FABRIC-TEST*_=+|@.003"},
+	} {
+		connected := make(chan string, 1)
+		server, err := New(Config{
+			Versions:  []protocol.Version{protocol.OCPP16},
+			OnConnect: func(session *Session) { connected <- session.Identity() },
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		httpServer := httptest.NewServer(server)
+		conn, response, err := (&websocket.Dialer{Subprotocols: []string{string(protocol.OCPP16)}}).Dial(
+			"ws"+strings.TrimPrefix(httpServer.URL, "http")+c.path, nil,
+		)
+		if err != nil {
+			status := 0
+			if response != nil {
+				status = response.StatusCode
+			}
+			t.Errorf("dial %s: %v (HTTP %d)", c.path, err, status)
+		} else {
+			select {
+			case identity := <-connected:
+				if identity != c.identity {
+					t.Errorf("dial %s: identity = %q, want %q", c.path, identity, c.identity)
+				}
+			case <-time.After(5 * time.Second):
+				t.Errorf("dial %s: OnConnect was not called", c.path)
+			}
+			_ = conn.Close()
+		}
+		httpServer.Close()
+	}
+}
+
 func TestIPRateLimiter(t *testing.T) {
 	limiter, err := NewIPRateLimiter(2, 20*time.Millisecond)
 	if err != nil {

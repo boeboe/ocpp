@@ -2,8 +2,8 @@
 
 **한국어** | [English](en/sessions.md)
 
-`Server`는 identity마다 하나의 활성 `Session`을 관리한다. identity는 기본적으로 RFC 3986
-unreserved 문자와 최대 255 UTF-8 byte로 제한된다.
+`Server`는 identity마다 하나의 활성 `Session`을 관리한다. identity는 기본적으로 `:`를 뺀 OCPP
+identifierString 문자(`a-z A-Z 0-9 * - _ = + | @ .`)와 `~`, 최대 255 UTF-8 byte로 제한된다.
 
 ```go
 session, ok := server.Session("CP-001")

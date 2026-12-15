@@ -3,8 +3,8 @@
 [한국어](../sessions.md) | **English**
 
 `Server` keeps at most one active `Session` per identity. By default an
-identity is limited to RFC 3986 unreserved characters and at most 255 UTF-8
-bytes.
+identity is limited to the characters of the OCPP identifierString except `:`
+(`a-z A-Z 0-9 * - _ = + | @ .`), plus `~`, and at most 255 UTF-8 bytes.
 
 ```go
 session, ok := server.Session("CP-001")

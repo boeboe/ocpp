@@ -198,8 +198,12 @@ func prepareSecurity(config *SecurityConfig) error {
 	return nil
 }
 
-// ValidateIdentity accepts RFC 3986 unreserved characters and limits an OCPP
-// identity to 255 bytes. Applications may replace it in SecurityConfig.
+// ValidateIdentity accepts the characters of the OCPP identifierString
+// (a-z, A-Z, 0-9, '*', '-', '_', '=', '+', '|', '@', '.') except ':', which
+// OCPP-J leaves out of a charging station identity because it separates the
+// Basic Auth username from the password, and also '~', an RFC 3986
+// unreserved character. It limits an OCPP identity to 255 bytes.
+// Applications may replace it in SecurityConfig.
 func ValidateIdentity(identity string) error {
 	if identity == "" || len(identity) > 255 || !utf8.ValidString(identity) {
 		return errors.New("identity must contain between 1 and 255 valid UTF-8 bytes")
@@ -208,7 +212,7 @@ func ValidateIdentity(identity string) error {
 		if (character >= 'a' && character <= 'z') ||
 			(character >= 'A' && character <= 'Z') ||
 			(character >= '0' && character <= '9') ||
-			strings.ContainsRune("-._~", character) {
+			strings.ContainsRune("*-_=+|@.~", character) {
 			continue
 		}
 		return fmt.Errorf("identity contains unsupported character %q", character)

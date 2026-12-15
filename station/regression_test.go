@@ -1419,7 +1419,7 @@ func TestStationStopInterruptsInFlightDial(t *testing.T) {
 // TestStationEscapesIdentityInDialURL proves an Identity containing a
 // character that is meaningful in a URL (a space here) round-trips
 // correctly instead of producing a malformed dial request. The CSMS's
-// default ValidateIdentity only accepts RFC 3986 unreserved characters, so
+// default ValidateIdentity only accepts OCPP identifierString characters, so
 // this test supplies a permissive one to exercise a real-world CSMS that
 // allows a broader identity charset.
 func TestStationEscapesIdentityInDialURL(t *testing.T) {
