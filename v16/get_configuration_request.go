@@ -12,7 +12,7 @@ var _ protocol.Payload = GetConfigurationRequest{}
 var schemaGetConfigurationRequest = &validation.Schema{Type: "object", Properties: map[string]*validation.Schema{"key": &validation.Schema{Type: "array", AllowAdditional: true, Items: &validation.Schema{Type: "string", AllowAdditional: true, MaxLength: 50, HasMaxLength: true}}}}
 
 type GetConfigurationRequest struct {
-	Key []string `json:"key,omitempty"`
+	Key []string `json:"key,omitzero"`
 }
 
 func (GetConfigurationRequest) ActionName() string { return "GetConfiguration" }

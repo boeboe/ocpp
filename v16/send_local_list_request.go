@@ -13,7 +13,7 @@ var schemaSendLocalListRequest = &validation.Schema{Type: "object", Properties: 
 
 type SendLocalListRequest struct {
 	ListVersion            int                                              `json:"listVersion"`
-	LocalAuthorizationList []SendLocalListRequestLocalAuthorizationListItem `json:"localAuthorizationList,omitempty"`
+	LocalAuthorizationList []SendLocalListRequestLocalAuthorizationListItem `json:"localAuthorizationList,omitzero"`
 	UpdateType             SendLocalListRequestUpdateType                   `json:"updateType"`
 }
 

@@ -12,8 +12,8 @@ var _ protocol.Payload = GetConfigurationConfirmation{}
 var schemaGetConfigurationConfirmation = &validation.Schema{Type: "object", Properties: map[string]*validation.Schema{"configurationKey": &validation.Schema{Type: "array", AllowAdditional: true, Items: &validation.Schema{Type: "object", Properties: map[string]*validation.Schema{"key": &validation.Schema{Type: "string", AllowAdditional: true, MaxLength: 50, HasMaxLength: true}, "readonly": &validation.Schema{Type: "boolean", AllowAdditional: true}, "value": &validation.Schema{Type: "string", AllowAdditional: true, MaxLength: 500, HasMaxLength: true}}, Required: []string{"key", "readonly"}}}, "unknownKey": &validation.Schema{Type: "array", AllowAdditional: true, Items: &validation.Schema{Type: "string", AllowAdditional: true, MaxLength: 50, HasMaxLength: true}}}}
 
 type GetConfigurationConfirmation struct {
-	ConfigurationKey []GetConfigurationConfirmationConfigurationKeyItem `json:"configurationKey,omitempty"`
-	UnknownKey       []string                                           `json:"unknownKey,omitempty"`
+	ConfigurationKey []GetConfigurationConfirmationConfigurationKeyItem `json:"configurationKey,omitzero"`
+	UnknownKey       []string                                           `json:"unknownKey,omitzero"`
 }
 
 type GetConfigurationConfirmationConfigurationKeyItem struct {

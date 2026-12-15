@@ -17,7 +17,7 @@ type StopTransactionRequest struct {
 	Timestamp       string                                      `json:"timestamp"`
 	TransactionID   int                                         `json:"transactionId"`
 	Reason          *StopTransactionRequestReason               `json:"reason,omitempty"`
-	TransactionData []StopTransactionRequestTransactionDataItem `json:"transactionData,omitempty"`
+	TransactionData []StopTransactionRequestTransactionDataItem `json:"transactionData,omitzero"`
 }
 
 type StopTransactionRequestTransactionDataItem struct {
