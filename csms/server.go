@@ -238,16 +238,11 @@ func New(config Config) (*Server, error) {
 	if config.PingInterval > 0 && config.PongTimeout > 0 && config.PongTimeout <= config.PingInterval {
 		return nil, fmt.Errorf("%w: pong timeout must be greater than ping interval", ErrInvalidConfiguration)
 	}
-	protocols := make([]string, len(config.Versions))
-	for i, version := range config.Versions {
-		protocols[i] = string(version)
-	}
 	server := &Server{
 		config:   config,
 		sessions: make(map[string]*sessionEntry),
 		upgrader: websocket.Upgrader{
 			HandshakeTimeout: config.HandshakeTimeout,
-			Subprotocols:     protocols,
 			CheckOrigin:      config.CheckOrigin,
 		},
 	}
@@ -280,8 +275,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "expected a WebSocket upgrade request", http.StatusBadRequest)
 		return
 	}
-	version, ok := negotiatedVersion(r, s.config.Versions)
-	if !ok && s.config.FallbackVersion != nil && len(websocket.Subprotocols(r)) == 0 {
+	offered := requestedSubprotocols(r)
+	version, ok := negotiatedVersion(offered, s.config.Versions)
+	if !ok && s.config.FallbackVersion != nil && len(offered) == 0 {
 		version, ok = s.config.FallbackVersion(identity, r)
 		ok = ok && slices.Contains(s.config.Versions, version)
 	}
@@ -322,7 +318,13 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	// Upgrade, cannot leave the identity reserved forever. A no-op once the
 	// reservation has been activated.
 	defer s.releaseReservation(identity, reservation)
-	conn, err := s.upgrader.Upgrade(w, r, nil)
+	// The upgrader has no Subprotocols of its own, so it answers with the
+	// version negotiated above: it would read only the first header line.
+	var responseHeader http.Header
+	if len(offered) > 0 {
+		responseHeader = http.Header{"Sec-Websocket-Protocol": {string(version)}}
+	}
+	conn, err := s.upgrader.Upgrade(w, r, responseHeader)
 	if err != nil {
 		return
 	}
@@ -1052,8 +1054,22 @@ func disconnectReason(err error) string {
 	}
 }
 
-func negotiatedVersion(r *http.Request, supported []protocol.Version) (protocol.Version, bool) {
-	requested := websocket.Subprotocols(r)
+// requestedSubprotocols returns every subprotocol the request offers. RFC
+// 6455 §11.3.4 allows the header more than once, all lines forming one list;
+// websocket.Subprotocols reads only the first.
+func requestedSubprotocols(r *http.Request) []string {
+	var protocols []string
+	for _, line := range r.Header.Values("Sec-WebSocket-Protocol") {
+		for _, value := range strings.Split(line, ",") {
+			if value = strings.TrimSpace(value); value != "" {
+				protocols = append(protocols, value)
+			}
+		}
+	}
+	return protocols
+}
+
+func negotiatedVersion(requested []string, supported []protocol.Version) (protocol.Version, bool) {
 	for _, candidate := range supported {
 		for _, value := range requested {
 			if value == string(candidate) {
