@@ -1046,6 +1046,12 @@ func (s *Station) dial(ctx context.Context, stop <-chan struct{}) (*stationConn,
 		}
 		return nil, err
 	}
+	// RFC 6455 §4.1: fail the connection if the CSMS selected a subprotocol
+	// that was not offered. websocket.Dialer does not check.
+	if selected := conn.Subprotocol(); selected != "" && selected != string(s.config.Version) {
+		_ = conn.Close()
+		return nil, fmt.Errorf("station: CSMS selected WebSocket subprotocol %q, not the offered %q", selected, s.config.Version)
+	}
 	conn.SetReadLimit(s.readLimit)
 	connection := newStationConn(ctx, conn, s.writeTimeout, settings.pongTimeout)
 	connection.pingInterval = settings.pingInterval
